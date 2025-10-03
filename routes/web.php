@@ -2,6 +2,8 @@
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuctionController; 
+use App\Http\Controllers\bidController; 
+
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,4 +28,12 @@ Route::get('/home', function () {
 
 Route::middleware('auth')->group(function () {
     Route::resource('auctions', AuctionController::class);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::resource('auctions', AuctionController::class);
+
+    // Bid routes
+    Route::get('auctions/{auction}/bid', [BidController::class, 'create'])->name('bids.create');
+    Route::post('auctions/{auction}/bid', [BidController::class, 'store'])->name('bids.store');
 });
