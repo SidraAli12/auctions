@@ -2,7 +2,7 @@
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuctionController; 
-use App\Http\Controllers\bidController; 
+use App\Http\Controllers\BidController; 
 
 use Illuminate\Support\Facades\Route;
 

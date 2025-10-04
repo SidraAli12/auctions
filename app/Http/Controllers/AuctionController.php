@@ -12,8 +12,10 @@ class AuctionController extends Controller
     // orderBy matlab auctions ko unke start time ke hisaab se sort kardenga
     public function index()
     {
-        $auctions = Auction::where('user_id', Auth::id())->orderBy('auction_start')->get();
-        return view('auctions.index', compact('auctions'));
+       
+        $auctions = Auction::orderBy('auction_start')->get();
+
+    return view('auctions.index', compact('auctions'));
     }
 
     // Show create form
@@ -37,6 +39,8 @@ class AuctionController extends Controller
             'product' => $request->product,
             'auction_start' => $request->auction_start,
             'auction_end'   => $request->auction_end,
+                'status' => 'pending', // explicit
+
         ]);
 
         return redirect()->route('auctions.index')->with('success', 'Auction created.');
@@ -45,7 +49,7 @@ class AuctionController extends Controller
     // Pahle check kary gye ky auction usi user ka hai jo login hai
     public function show(Auction $auction)
     {
-        $this->authorizeOwnership($auction);
+       // $this->authorizeOwnership($auction);
         return view('auctions.show', compact('auction'));
     }
 
