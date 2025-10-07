@@ -1,9 +1,10 @@
 <?php
+
 namespace App\Models;
 
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Auction extends Model
 {
@@ -19,7 +20,7 @@ class Auction extends Model
 
     protected $casts = [
         'auction_start' => 'datetime',
-        'auction_end'   => 'datetime',
+        'auction_end' => 'datetime',
     ];
 
     public function user()
@@ -32,27 +33,29 @@ class Auction extends Model
         return $this->hasMany(Bid::class);
     }
 
-    /**
-     * Update status based on start/end times.
-     * Returns $this (fresh).
-     */
     public function refreshStatus()
     {
+        if ($this->status === 'sold') return;
+
         $now = Carbon::now();
-
-        // If end passed -> expired
-        if ($this->auction_end && $this->auction_end->lte($now) && $this->status !== 'expired') {
-            $this->status = 'expired';
-            $this->save();
-            return $this;
+        if ($this->auction_end && $now->greaterThan($this->auction_end)) {
+            $this->update(['status' => 'expired']);
+        } elseif ($this->auction_start && $now->greaterThanOrEqualTo($this->auction_start)) {
+            $this->update(['status' => 'started']);
+        } else {
+            $this->update(['status' => 'pending']);
         }
-
-        // If start passed and still pending -> started
-        if ($this->auction_start && $this->auction_start->lte($now) && $this->status === 'pending') {
-            $this->status = 'started';
-            $this->save();
-        }
-
-        return $this;
     }
+
+    public function markSold($bid)
+    {
+        $this->update(['status' => 'sold']);
+        $bid->update(['winner' => true]);
+    }
+    public function isOpen()
+{
+    return now()->between($this->auction_start, $this->auction_end);
+}
+
+// 
 }

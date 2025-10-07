@@ -24,6 +24,12 @@
   <label>Confirm Password</label><br>
   <input type="password" name="password_confirmation"><br><br>
 
+  <label>Register as:</label><br>
+  <select name="role" required>
+      <option value="buyer">Buyer</option>
+      <option value="seller">Seller</option>
+  </select><br><br>
+
   <button type="submit">Register</button>
 </form>
 

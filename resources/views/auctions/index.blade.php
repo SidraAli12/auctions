@@ -2,11 +2,15 @@
 
 @section('content')
     <h1>Your Auctions</h1>
+    
     @if(session('success')) 
         <div class="alert alert-success">{{ session('success') }}</div> 
     @endif
 
-    <a class="btn btn-primary" href="{{ route('auctions.create') }}">+ Create New Auction</a>
+    {{-- Show Create Auction only for sellers --}}
+    @if(Auth::user()->role === 'seller')
+        <a class="btn btn-primary" href="{{ route('auctions.create') }}">+ Create New Auction</a>
+    @endif
 
     <table class="table mt-3">
         <tr>
@@ -21,18 +25,20 @@
             <td>{{ $a->auction_start }}</td>
             <td>{{ $a->auction_end }}</td>
             <td>
-                <!-- Edit -->
-                <a class="btn btn-sm btn-warning" href="{{ route('auctions.edit', $a->id) }}">Edit</a>
-                
-                <!-- Delete -->
-                <form action="{{ route('auctions.destroy', $a->id) }}" method="POST" style="display:inline;">
-                    @csrf
-                    @method('DELETE')
-                    <button onclick="return confirm('Delete auction?')" type="submit" class="btn btn-sm btn-danger">Delete</button>
-                </form>
+                {{-- Edit & Delete buttons only for seller --}}
+                @if(Auth::user()->role === 'seller')
+                    <a class="btn btn-sm btn-warning" href="{{ route('auctions.edit', $a->id) }}">Edit</a>
+                    <form action="{{ route('auctions.destroy', $a->id) }}" method="POST" style="display:inline;">
+                        @csrf
+                        @method('DELETE')
+                        <button onclick="return confirm('Delete auction?')" type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                @endif
 
-                <!-- Place Bid -->
-                <a class="btn btn-sm btn-success" href="{{ route('bids.create', $a->id) }}">Place Bid</a>
+                {{-- Place Bid button only for buyers --}}
+                @if(Auth::user()->role === 'buyer')
+                    <a class="btn btn-sm btn-success" href="{{ route('bids.create', $a->id) }}">Place Bid</a>
+                @endif
             </td>
         </tr>
         @empty

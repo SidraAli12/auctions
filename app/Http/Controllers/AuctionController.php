@@ -8,39 +8,56 @@ use Illuminate\Support\Facades\Auth;
 
 class AuctionController extends Controller
 {
-        // Current user (jo login hai) uske saare auctions fetch kar raha hai
-    // orderBy matlab auctions ko unke start time ke hisaab se sort kardenga
+    // ✅ Only show auctions created by the logged-in seller
     public function index()
     {
-       
-        $auctions = Auction::orderBy('auction_start')->get();
+        // 🟢 If user is a seller → show only their auctions
+        if (Auth::user()->role === 'seller') {
+            $auctions = Auction::where('user_id', Auth::id())
+                               ->orderBy('auction_start')
+                               ->get();
+        } 
+        // 🟣 If user is a buyer → show all active auctions to bid on
+        else {
+            $auctions = Auction::whereIn('status', ['pending', 'started'])
+                               ->orderBy('auction_start')
+                               ->get();
+        }
 
-    return view('auctions.index', compact('auctions'));
+        return view('auctions.index', compact('auctions'));
     }
 
     // Show create form
     public function create()
     {
-        return view('auctions.create');     // Naya auction banane ke liye form show karenga (create.blade.php)
+       
+        if (Auth::user()->role !== 'seller') {
+            abort(403, 'Only sellers can create auctions.');
+        }
 
+        return view('auctions.create'); // Naya auction banane ke liye form show karega
     }
 
     // Store new auction
-    public function store(Request $request) //form ky data ko validate kary gye
+    public function store(Request $request)
     {
+        //  Only sellers can store auctions
+        if (Auth::user()->role !== 'seller') {
+            abort(403, 'Only sellers can create auctions.');
+        }
+
         $request->validate([
             'product' => 'required|string|max:255',
             'auction_start' => 'required|date',
             'auction_end'   => 'required|date|after:auction_start',
         ]);
 
-        $auction = Auction::create([ //is func we can save data (created in db)
+        $auction = Auction::create([
             'user_id' => Auth::id(),
             'product' => $request->product,
             'auction_start' => $request->auction_start,
             'auction_end'   => $request->auction_end,
-                'status' => 'pending', // explicit
-
+            'status' => 'pending', // explicit
         ]);
 
         return redirect()->route('auctions.index')->with('success', 'Auction created.');
@@ -49,7 +66,12 @@ class AuctionController extends Controller
     // Pahle check kary gye ky auction usi user ka hai jo login hai
     public function show(Auction $auction)
     {
-       // $this->authorizeOwnership($auction);
+        //  Buyers can view all started/pending auctions to place bids
+        //  Sellers can view their own auctions (with bids)
+        if (Auth::user()->role === 'seller' && $auction->user_id !== Auth::id()) {
+            abort(403, 'You can only view your own auctions.');
+        }
+
         return view('auctions.show', compact('auction'));
     }
 
@@ -85,11 +107,26 @@ class AuctionController extends Controller
     }
 
     // Simple ownership check (avoids requiring Policy)
-    protected function authorizeOwnership(Auction $auction) // Agar auction ka user_id current user ke id se match nahi karta
-    // to error 403 (forbidden) dikhayega
+    protected function authorizeOwnership(Auction $auction)
     {
         if ($auction->user_id !== Auth::id()) {
             abort(403);
         }
+    }
+
+    // Current seller apne khud ke auctions dekh sakta hai, unke saath unki bids bhi
+    public function myAuctions()
+    {
+        //  Only sellers can access this
+        if (Auth::user()->role !== 'seller') {
+            abort(403, 'Only sellers can view their own auctions.');
+        }
+
+        $auctions = Auction::where('user_id', Auth::id())
+                           ->with(['bids.user'])
+                           ->orderBy('auction_start')
+                           ->get();
+
+        return view('auctions.my', compact('auctions'));
     }
 }
